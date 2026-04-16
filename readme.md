@@ -252,4 +252,4 @@ docker ps
 
 ### Licencia
 
-Basado en [Helm](https://github.com/helm/helm) para el script de instalación.
+Este proyecto está licenciado bajo la [Licencia Apache 2.0](LICENSE).
