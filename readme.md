@@ -1,4 +1,4 @@
-# Conserbi Backups
+# Database Backups
 
 Sistema automatizado de backups para bases de datos MongoDB y PostgreSQL con almacenamiento en Amazon S3.
 
@@ -26,8 +26,22 @@ Este proyecto proporciona un contenedor Docker que realiza backups de:
 
 ## Construcción
 
+### Con Docker directamente
+
 ```bash
-docker build -t backup-tool .
+docker build -t backup-tool backups/
+```
+
+### Con Make (recomendado)
+
+```bash
+make build
+```
+
+Para ver todos los comandos disponibles:
+
+```bash
+make help
 ```
 
 ## Ejecución
@@ -56,9 +70,35 @@ docker build -t backup-tool .
 - `PGPASSWORD`: Contraseña de PostgreSQL
 - `PGDATABASE`: Nombre de la base de datos
 
+### Usando Make
+
+El proyecto incluye un `Makefile` con comandos simplificados:
+
+```bash
+# Ver todos los comandos disponibles
+make help
+
+# Construir la imagen
+make build
+
+# Ejecutar backup de MongoDB
+make run-mongo MONGO_HOST=... MONGO_USER=... [variables...]
+
+# Ejecutar backup de PostgreSQL
+make run-postgres PGHOST=... PGUSER=... [variables...]
+
+# Ejecutar backups de ambas bases de datos
+make run-all MONGO_HOST=... MONGO_USER=... PGHOST=... [variables...]
+
+# Limpiar contenedores e imagen
+make clean
+```
+
 ## Ejemplos de uso
 
 ### Backup de MongoDB
+
+**Con Docker:**
 
 ```bash
 docker run \
@@ -77,7 +117,25 @@ docker run \
   backup-tool
 ```
 
+**Con Make:**
+
+```bash
+make run-mongo \
+  MONGO_HOST=localhost:27017 \
+  MONGO_USER=tu_usuario \
+  MONGO_PASSWORD=tu_contraseña \
+  MONGO_DB=tu_base_datos \
+  MONGO_AUTH_DB=admin \
+  S3_BUCKET=tu_bucket \
+  S3_DIRECTORY=mongo-backups/ \
+  S3_ACCESS_KEY=tu_access_key \
+  S3_SECRET_KEY=tu_secret_key \
+  BACKUP_DIR=/ruta/local
+```
+
 ### Backup de PostgreSQL
+
+**Con Docker:**
 
 ```bash
 docker run \
@@ -96,7 +154,25 @@ docker run \
   backup-tool
 ```
 
+**Con Make:**
+
+```bash
+make run-postgres \
+  PGHOST=localhost \
+  PGPORT=5432 \
+  PGUSER=tu_usuario \
+  PGPASSWORD=tu_contraseña \
+  PGDATABASE=tu_base_datos \
+  S3_BUCKET=tu_bucket \
+  S3_DIRECTORY=postgres-backups/ \
+  S3_ACCESS_KEY=tu_access_key \
+  S3_SECRET_KEY=tu_secret_key \
+  BACKUP_DIR=/ruta/local
+```
+
 ### Backup de ambas bases de datos
+
+**Con Docker:**
 
 ```bash
 docker run \
@@ -118,6 +194,27 @@ docker run \
   -e S3_SECRET_KEY=tu_secret_key \
   -v /ruta/local/backups:/backup \
   backup-tool
+```
+
+**Con Make:**
+
+```bash
+make run-all \
+  MONGO_HOST=localhost:27017 \
+  MONGO_USER=tu_usuario_mongo \
+  MONGO_PASSWORD=tu_contraseña_mongo \
+  MONGO_DB=tu_base_datos_mongo \
+  MONGO_AUTH_DB=admin \
+  PGHOST=localhost \
+  PGPORT=5432 \
+  PGUSER=tu_usuario_postgres \
+  PGPASSWORD=tu_contraseña_postgres \
+  PGDATABASE=tu_base_datos_postgres \
+  S3_BUCKET=tu_bucket \
+  S3_DIRECTORY=backups/ \
+  S3_ACCESS_KEY=tu_access_key \
+  S3_SECRET_KEY=tu_secret_key \
+  BACKUP_DIR=/ruta/local
 ```
 
 ## Notas importantes
