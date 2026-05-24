@@ -67,29 +67,28 @@ upload_to_s3() {
 # === MONGO BACKUP ===
 mongo_backup() {
   echo "=== Iniciando backup de MongoDB ==="
+
   : "${MONGO_HOST:?Debe definir MONGO_HOST}"
   : "${MONGO_USER:?Debe definir MONGO_USER}"
   : "${MONGO_PASSWORD:?Debe definir MONGO_PASSWORD}"
   : "${MONGO_DB:?Debe definir MONGO_DB}"
   : "${MONGO_AUTH_DB:=admin}"
   : "${MONGO_NUM_PARALLEL_COLLECTIONS:=16}"
-  local mongo_file="${BACKUP_DIR}/mongo_backup_${DATE}"
-  local mongo_file_compressed="${mongo_file}.gz"
+  : "${PIGZ_THREADS:=32}"
 
-  # Crear dump sin comprimir primero
-  mongodump --authenticationDatabase "${MONGO_AUTH_DB}" \
+  local mongo_file="${BACKUP_DIR}/mongo_backup_${DATE}.gz"
+
+  mongodump \
+    --authenticationDatabase "${MONGO_AUTH_DB}" \
     -u "${MONGO_USER}" \
     -p "${MONGO_PASSWORD}" \
     --db "${MONGO_DB}" \
     --host "${MONGO_HOST}" \
     --numParallelCollections="${MONGO_NUM_PARALLEL_COLLECTIONS}" \
-    --archive="${mongo_file}"
+    --archive | pigz -p "${PIGZ_THREADS}" > "${mongo_file}"
 
-  # Comprimir con pigz
-  echo "Comprimiendo backup con pigz..."
-  pigz "${mongo_file}"
-  
-  upload_to_s3 "${mongo_file_compressed}"
+  upload_to_s3 "${mongo_file}"
+
   echo "=== Backup de MongoDB completado ==="
 }
 
