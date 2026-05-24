@@ -11,9 +11,10 @@ Este proyecto proporciona un contenedor Docker que realiza backups de:
 
 ### Características
 
-- Compresión automática de archivos
-- Subida a S3 con credenciales individuales
-- Limpieza automática de backups más antiguos de 2 semanas
+- Compresión paralela con `pigz`
+- Subida opcional a S3 con credenciales individuales
+- Control opcional para eliminar archivos después de subir a S3
+- Limpieza opcional de backups más antiguos de 2 semanas
 - Soporte para múltiples versiones de bases de datos
 - Contenedor ligero basado en Alpine Linux
 
@@ -50,6 +51,11 @@ make help
 
 #### Generales
 - `BACKUP_TYPE`: Tipo de backup a realizar (`mongo`, `postgres`, o `all`)
+- `UPLOAD_TO_S3`: Habilitar subida a S3 (`true` o `false`, por defecto: `false`)
+- `DELETE_AFTER_UPLOAD`: Eliminar archivo local después de subir a S3 (`true` o `false`, por defecto: `true`)
+- `CLEANUP_OLD_BACKUPS`: Eliminar backups más antiguos de 2 semanas de S3 (`true` o `false`, por defecto: `true`)
+
+#### S3 (solo si UPLOAD_TO_S3=true)
 - `S3_BUCKET`: Nombre del bucket S3
 - `S3_DIRECTORY`: Directorio dentro del bucket (ej: `mongo-backups/`)
 - `S3_ACCESS_KEY`: Access Key de AWS
@@ -98,7 +104,7 @@ make clean
 
 ### Backup de MongoDB
 
-**Con Docker:**
+#### Sin subida a S3 (solo local)
 
 ```bash
 docker run \
@@ -109,6 +115,23 @@ docker run \
   -e MONGO_PASSWORD=tu_contraseña \
   -e MONGO_DB=tu_base_datos \
   -e MONGO_AUTH_DB=admin \
+  -v /ruta/local/mongo:/backup \
+  backup-tool
+```
+
+#### Con subida a S3
+
+```bash
+docker run \
+  --network host \
+  -e BACKUP_TYPE=mongo \
+  -e MONGO_HOST=localhost:27017 \
+  -e MONGO_USER=tu_usuario \
+  -e MONGO_PASSWORD=tu_contraseña \
+  -e MONGO_DB=tu_base_datos \
+  -e MONGO_AUTH_DB=admin \
+  -e UPLOAD_TO_S3=true \
+  -e DELETE_AFTER_UPLOAD=true \
   -e S3_BUCKET=tu_bucket \
   -e S3_DIRECTORY=mongo-backups/ \
   -e S3_ACCESS_KEY=tu_access_key \
@@ -117,7 +140,7 @@ docker run \
   backup-tool
 ```
 
-**Con Make:**
+**Con Make (sin S3):**
 
 ```bash
 make run-mongo \
@@ -125,7 +148,19 @@ make run-mongo \
   MONGO_USER=tu_usuario \
   MONGO_PASSWORD=tu_contraseña \
   MONGO_DB=tu_base_datos \
-  MONGO_AUTH_DB=admin \
+  BACKUP_DIR=/ruta/local
+```
+
+**Con Make (con S3):**
+
+```bash
+make run-mongo \
+  MONGO_HOST=localhost:27017 \
+  MONGO_USER=tu_usuario \
+  MONGO_PASSWORD=tu_contraseña \
+  MONGO_DB=tu_base_datos \
+  UPLOAD_TO_S3=true \
+  DELETE_AFTER_UPLOAD=true \
   S3_BUCKET=tu_bucket \
   S3_DIRECTORY=mongo-backups/ \
   S3_ACCESS_KEY=tu_access_key \
@@ -135,7 +170,7 @@ make run-mongo \
 
 ### Backup de PostgreSQL
 
-**Con Docker:**
+#### Sin subida a S3 (solo local)
 
 ```bash
 docker run \
@@ -146,6 +181,23 @@ docker run \
   -e PGUSER=tu_usuario \
   -e PGPASSWORD=tu_contraseña \
   -e PGDATABASE=tu_base_datos \
+  -v /ruta/local/postgres:/backup \
+  backup-tool
+```
+
+#### Con subida a S3
+
+```bash
+docker run \
+  --network host \
+  -e BACKUP_TYPE=postgres \
+  -e PGHOST=localhost \
+  -e PGPORT=5432 \
+  -e PGUSER=tu_usuario \
+  -e PGPASSWORD=tu_contraseña \
+  -e PGDATABASE=tu_base_datos \
+  -e UPLOAD_TO_S3=true \
+  -e DELETE_AFTER_UPLOAD=true \
   -e S3_BUCKET=tu_bucket \
   -e S3_DIRECTORY=postgres-backups/ \
   -e S3_ACCESS_KEY=tu_access_key \
@@ -154,7 +206,7 @@ docker run \
   backup-tool
 ```
 
-**Con Make:**
+**Con Make (sin S3):**
 
 ```bash
 make run-postgres \
@@ -163,6 +215,20 @@ make run-postgres \
   PGUSER=tu_usuario \
   PGPASSWORD=tu_contraseña \
   PGDATABASE=tu_base_datos \
+  BACKUP_DIR=/ruta/local
+```
+
+**Con Make (con S3):**
+
+```bash
+make run-postgres \
+  PGHOST=localhost \
+  PGPORT=5432 \
+  PGUSER=tu_usuario \
+  PGPASSWORD=tu_contraseña \
+  PGDATABASE=tu_base_datos \
+  UPLOAD_TO_S3=true \
+  DELETE_AFTER_UPLOAD=true \
   S3_BUCKET=tu_bucket \
   S3_DIRECTORY=postgres-backups/ \
   S3_ACCESS_KEY=tu_access_key \
@@ -172,7 +238,7 @@ make run-postgres \
 
 ### Backup de ambas bases de datos
 
-**Con Docker:**
+#### Sin subida a S3 (solo local)
 
 ```bash
 docker run \
@@ -188,6 +254,28 @@ docker run \
   -e PGUSER=tu_usuario_postgres \
   -e PGPASSWORD=tu_contraseña_postgres \
   -e PGDATABASE=tu_base_datos_postgres \
+  -v /ruta/local/backups:/backup \
+  backup-tool
+```
+
+#### Con subida a S3
+
+```bash
+docker run \
+  --network host \
+  -e BACKUP_TYPE=all \
+  -e MONGO_HOST=localhost:27017 \
+  -e MONGO_USER=tu_usuario_mongo \
+  -e MONGO_PASSWORD=tu_contraseña_mongo \
+  -e MONGO_DB=tu_base_datos_mongo \
+  -e MONGO_AUTH_DB=admin \
+  -e PGHOST=localhost \
+  -e PGPORT=5432 \
+  -e PGUSER=tu_usuario_postgres \
+  -e PGPASSWORD=tu_contraseña_postgres \
+  -e PGDATABASE=tu_base_datos_postgres \
+  -e UPLOAD_TO_S3=true \
+  -e DELETE_AFTER_UPLOAD=true \
   -e S3_BUCKET=tu_bucket \
   -e S3_DIRECTORY=backups/ \
   -e S3_ACCESS_KEY=tu_access_key \
@@ -196,7 +284,7 @@ docker run \
   backup-tool
 ```
 
-**Con Make:**
+**Con Make (sin S3):**
 
 ```bash
 make run-all \
@@ -204,12 +292,29 @@ make run-all \
   MONGO_USER=tu_usuario_mongo \
   MONGO_PASSWORD=tu_contraseña_mongo \
   MONGO_DB=tu_base_datos_mongo \
-  MONGO_AUTH_DB=admin \
   PGHOST=localhost \
   PGPORT=5432 \
   PGUSER=tu_usuario_postgres \
   PGPASSWORD=tu_contraseña_postgres \
   PGDATABASE=tu_base_datos_postgres \
+  BACKUP_DIR=/ruta/local
+```
+
+**Con Make (con S3):**
+
+```bash
+make run-all \
+  MONGO_HOST=localhost:27017 \
+  MONGO_USER=tu_usuario_mongo \
+  MONGO_PASSWORD=tu_contraseña_mongo \
+  MONGO_DB=tu_base_datos_mongo \
+  PGHOST=localhost \
+  PGPORT=5432 \
+  PGUSER=tu_usuario_postgres \
+  PGPASSWORD=tu_contraseña_postgres \
+  PGDATABASE=tu_base_datos_postgres \
+  UPLOAD_TO_S3=true \
+  DELETE_AFTER_UPLOAD=true \
   S3_BUCKET=tu_bucket \
   S3_DIRECTORY=backups/ \
   S3_ACCESS_KEY=tu_access_key \
@@ -219,9 +324,13 @@ make run-all \
 
 ## Notas importantes
 
+- **Compresión con pigz**: Se utiliza `pigz` para compresión paralela, lo que mejora significativamente el rendimiento en sistemas multi-núcleo
 - **Network host**: El flag `--network host` permite que el contenedor acceda a servicios en localhost del host
 - **Volúmenes**: Los backups se guardan en `/backup` dentro del contenedor, montado a tu sistema local
-- **Limpieza automática**: Los archivos más antiguos de 2 semanas se eliminan automáticamente de S3
+- **Limpieza opcional**: Los archivos más antiguos de 2 semanas se pueden eliminar automáticamente de S3 con `CLEANUP_OLD_BACKUPS=true` (solo si `UPLOAD_TO_S3=true`)
+- **Opcionalidad de S3**: Puedes usar la herramienta solo para generar backups locales sin subir a S3
+- **Control de eliminación**: Con `DELETE_AFTER_UPLOAD=false` puedes mantener copias locales además de subirlas a S3
+- **Control de limpieza**: Con `CLEANUP_OLD_BACKUPS=false` los backups antiguos se mantienen en S3
 - **Credenciales de AWS**: Usar credenciales específicas de IAM con permisos solo para el bucket necesario
 
 ## Logs
