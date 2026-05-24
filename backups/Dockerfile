@@ -1,6 +1,6 @@
 FROM alpine:3.22.2
 
-RUN apk add --no-cache bash mongodb-tools postgresql17-client aws-cli gzip pigz tar
+RUN apk add --update-cache --no-cache bash mongodb-tools postgresql-client aws-cli gzip pigz tar
 
 # Crear directorio de trabajo
 WORKDIR /backup
